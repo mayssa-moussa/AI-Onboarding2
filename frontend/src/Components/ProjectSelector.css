@@ -1,0 +1,120 @@
+/* Layout */
+.layout {
+  display: flex;
+  height: 100vh;
+  background: radial-gradient(circle at top, #0b1120, #020617);
+  color: white;
+}
+
+/* Sidebar */
+.sidebar {
+  width: 240px;
+  background: #020617;
+  border-right: 1px solid #1e293b;
+  padding: 20px;
+}
+
+.logo {
+  color: #22c55e;
+  font-weight: bold;
+}
+
+.menu {
+  margin-top: 20px;
+  color: #94a3b8;
+}
+
+.menu.active {
+  color: #22c55e;
+}
+
+/* Main */
+.main {
+  flex: 1;
+  padding: 40px;
+}
+
+.title {
+  font-size: 28px;
+  margin-bottom: 30px;
+}
+
+/* Cards */
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: 25px;
+}
+
+/* Card base */
+.card {
+  padding: 25px;
+  border-radius: 18px;
+  background: rgba(2, 6, 23, 0.8);
+  border: 1px solid #1e293b;
+  transition: 0.3s;
+  backdrop-filter: blur(10px);
+}
+
+/* 🔥 Neon effects */
+.card.blue {
+  box-shadow: 0 0 6px rgba(59, 130, 246, 0.4);
+  border: 1px solid rgba(59, 130, 246, 0.4);
+}
+
+.card.green {
+  box-shadow: 0 0 6px rgba(34, 197, 94, 0.4);
+  border: 1px solid rgba(34, 197, 94, 0.4);
+}
+
+.card:hover {
+  transform: translateY(-5px) scale(1.01);
+}
+
+/* Header */
+.card-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.icon {
+  font-size: 20px;
+}
+
+/* Description */
+.desc {
+  margin: 15px 0;
+  color: #cbd5f5;
+}
+
+/* Badges */
+.badges {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.badge {
+  background: rgba(30, 41, 59, 0.8);
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  border: 1px solid #334155;
+}
+
+/* Button */
+.chat-btn {
+  width: 250px;
+  padding: 10px;
+  border-radius: 12px;
+  background: linear-gradient(145deg, #0f172a, #020617);
+  border: 1px solid #334155;
+  color: white;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.chat-btn:hover {
+  background: #1e293b;
+}

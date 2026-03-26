@@ -3,6 +3,8 @@ from flask_cors import CORS
 from chatbot import ask_question
 from langdetect import detect
 from chatbot import db
+from flask import Response
+import time
 
 app = Flask(__name__)
 
@@ -18,33 +20,37 @@ def detect_language(text):
 @app.route("/ask", methods=["POST"])
 def ask():
     data = request.json
-
     question = data.get("question")
-    project = data.get("project")  # 🔥 important
+    project = data.get("project")
 
-    lang = detect_language(question)
-    print("Langue détectée :", lang)
-    print("Projet :", project)
+    def generate():
+        result = ask_question(question, "fr", project)
+        answer = result["answer"]
 
-    result = ask_question(question, lang, project)
+        # 🔥 envoyer caractère par caractère
+        for char in answer:
+            yield char
+            time.sleep(0.01)  # vitesse
 
-    return jsonify({
-        "answer": result["answer"],
-        "sources": result["sources"]
-    })
+    return Response(generate(), content_type="text/plain")
+
 
 @app.route("/projects", methods=["GET"])
 def get_projects():
-    # récupérer toutes les métadonnées
     docs = db.get()
 
-    projects = set()
+    projects = {}
 
     for meta in docs["metadatas"]:
-        if "project" in meta:
-            projects.add(meta["project"])
+        name = meta.get("project")
 
-    return jsonify(list(projects))
+        if name and name not in projects:
+            projects[name] = meta.get(
+                "description",
+                "Projet sans description"
+            )
+
+    return jsonify(projects)
 
 
 if __name__ == "__main__":

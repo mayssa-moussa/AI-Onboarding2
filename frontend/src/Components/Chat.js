@@ -1,73 +1,84 @@
 import { useState } from "react";
-import Message from "./Message";
-import Sources from "./Sources";
+import "./Chat.css";
 
 function Chat({ project, setProject }) {
   const [question, setQuestion] = useState("");
-  const [response, setResponse] = useState("");
-  const [sources, setSources] = useState([]);
+  const [messages, setMessages] = useState([]);
 
   const handleAsk = async () => {
-    const res = await fetch("http://127.0.0.1:5000/ask", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ question, project }),
+  if (!question) return;
+
+  const userMsg = { role: "user", content: question };
+  setMessages((prev) => [...prev, userMsg]);
+
+  setQuestion("");
+
+  const res = await fetch("http://127.0.0.1:5000/ask", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ question, project }),
+  });
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder("utf-8");
+
+  let botText = "";
+
+  // ajouter message vide pour bot
+  setMessages((prev) => [...prev, { role: "assistant", content: "" }]);
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+
+    const chunk = decoder.decode(value);
+    botText += chunk;
+
+    // 🔥 update progressif
+    setMessages((prev) => {
+      const updated = [...prev];
+      updated[updated.length - 1].content = botText;
+      return updated;
     });
-
-    const data = await res.json();
-
-    setResponse(data.answer);
-    setSources(data.sources || []);
-  };
+  }
+};
 
   return (
-    <div style={styles.container}>
-      <h2>📌 Projet : {project}</h2>
+    <div className="chat-wrapper">
 
-      <div>
+      {/* Header */}
+      <div className="chat-header">
+        <h2>{project}</h2>
+        <button onClick={() => setProject("")}>← Retour</button>
+      </div>
+
+      {/* Messages */}
+      <div className="chat-content">
+        {messages.map((msg, i) => (
+          <div
+            key={i}
+            className={`message ${msg.role === "user" ? "user" : "assistant"}`}
+          >
+            {msg.content}
+          </div>
+        ))}
+      </div>
+
+      {/* Input */}
+      <div className="chat-input">
         <input
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
-          placeholder="Pose ta question..."
-          style={styles.input}
+          placeholder="Message AI..."
+          onKeyDown={(e) => e.key === "Enter" && handleAsk()}
         />
-        <button onClick={handleAsk} style={styles.btn}>
-          Envoyer
-        </button>
+        <button onClick={handleAsk}>➤</button>
       </div>
 
-      <Message text={response} />
-      <Sources sources={sources} />
-
-      <button onClick={() => setProject("")} style={styles.back}>
-        🔙 Changer projet
-      </button>
     </div>
   );
 }
-
-const styles = {
-  container: {
-    padding: "20px",
-  },
-  input: {
-    padding: "10px",
-    width: "300px",
-    borderRadius: "8px",
-  },
-  btn: {
-    marginLeft: "10px",
-    padding: "10px",
-    borderRadius: "8px",
-    background: "#007bff",
-    color: "white",
-    border: "none",
-  },
-  back: {
-    marginTop: "20px",
-  },
-};
 
 export default Chat;

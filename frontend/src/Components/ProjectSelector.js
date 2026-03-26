@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
+import "./ProjectSelector.css";
 
 function ProjectSelector({ setProject }) {
-  const [projects, setProjects] = useState([]);
+  const [projects, setProjects] = useState({});
 
-  // 🔥 récupérer projets depuis backend
   useEffect(() => {
     fetch("http://127.0.0.1:5000/projects")
       .then((res) => res.json())
@@ -11,44 +11,61 @@ function ProjectSelector({ setProject }) {
       .catch((err) => console.error(err));
   }, []);
 
-  return (
-    <div style={styles.container}>
-      <h1>🤖 AI Onboarding Assistant</h1>
-      <h3>Choisir un projet</h3>
+  // 🔥 badges par projet (tu peux adapter)
+  const techMap = {
+    flasky: ["Python", "Flask", "REST"],
+    "spring-petclinic": ["Java", "Spring", "MVC"],
+  };
 
-      <div style={styles.buttons}>
-        {projects.map((proj, index) => (
-          <button
-            key={index}
-            style={styles.btn}
-            onClick={() => setProject(proj)}
-          >
-            📁 {proj}
-          </button>
-        ))}
+  return (
+    <div className="layout">
+      {/* Sidebar */}
+      <div className="sidebar">
+        <h2 className="logo"> AI Onboarding</h2>
+        <p className="menu active">AI Assistant</p>
+      </div>
+
+      {/* Main */}
+      <div className="main">
+        <h1 className="title">Modules disponibles</h1>
+
+        <div className="cards">
+          {Object.entries(projects).map(([name, desc], index) => (
+            <div
+              key={index}
+              className={`card ${name === "flasky" ? "blue" : "green"}`}
+            >
+              {/* Header */}
+              <div className="card-header">
+                
+                <h2>{name}</h2>
+              </div>
+
+              {/* Description */}
+              <p className="desc">{desc}</p>
+
+              {/* 🔥 Tech badges */}
+              <div className="badges">
+                {techMap[name]?.map((tech, i) => (
+                  <span key={i} className="badge">
+                    {tech}
+                  </span>
+                ))}
+              </div>
+
+              {/* Button */}
+              <button
+                className="chat-btn"
+                onClick={() => setProject(name)}
+              >
+                💬 Chat about this project
+              </button>
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );
 }
-
-const styles = {
-  container: {
-    textAlign: "center",
-    marginTop: "100px",
-  },
-  buttons: {
-    marginTop: "20px",
-  },
-  btn: {
-    padding: "12px 20px",
-    margin: "10px",
-    borderRadius: "10px",
-    border: "none",
-    background: "#4CAF50",
-    color: "white",
-    cursor: "pointer",
-    fontSize: "16px",
-  },
-};
 
 export default ProjectSelector;

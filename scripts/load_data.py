@@ -1,14 +1,21 @@
-#ingestion et chargement des données à partir de fichiers locaux
 
+#ingestion et préparation des données pour la base de connaissances
 from langchain_community.document_loaders import DirectoryLoader, TextLoader
+import os #manipulation des chemins de fichiers
 
 base_path = "../knowledge_base"
 
-# Projet 1
-loader_petclinic_java = DirectoryLoader(# DirectoryLoader lit tout le dossier
+#descriptions des projets pour enrichir les métadonnées
+project_descriptions = {
+    "spring-petclinic": "Application Spring Boot pour gérer une clinique vétérinaire.",
+    "flasky": "Application web Flask avec authentification et API REST."
+}
+
+#dIRECTORY LOADERS pour charger les fichiers Java, Python et Markdown des projets
+loader_petclinic_java = DirectoryLoader(
     f"{base_path}/spring-petclinic",
-    glob="**/*.java",# glob permet de spécifier les types de fichiers à charger.
-    loader_cls=TextLoader # TextLoader est utilisé pour charger les fichiers en tant que texte.
+    glob="**/*.java",#GLOB pour spécifier les types de fichiers à charger
+    loader_cls=TextLoader#TextLoader pour charger les fichiers en tant que texte
 )
 
 loader_petclinic_md = DirectoryLoader(
@@ -17,86 +24,82 @@ loader_petclinic_md = DirectoryLoader(
     loader_cls=TextLoader
 )
 
-# Projet 2
 loader_flasky_py = DirectoryLoader(
     f"{base_path}/flasky",
-    glob="**/*.py",  
+    glob="**/*.py",
     loader_cls=TextLoader
 )
 
 loader_flasky_md = DirectoryLoader(
     f"{base_path}/flasky",
-    glob="**/*.md",  
+    glob="**/*.md",
     loader_cls=TextLoader
 )
 
-# Charger les documents
+#chargement des documents en combinant les résultats des différents loaders
 documents = (
     loader_petclinic_java.load() +
     loader_petclinic_md.load() +
     loader_flasky_py.load() +
     loader_flasky_md.load()
-)# La méthode load() lit les fichiers et retourne une liste de documents.
+)
 
 print("Nombre total de fichiers :", len(documents))
 
-# 🔥 AJOUT IMPORTANT : enrichir metadata avec le projet
+#ajout de métadonnées pour chaque document en fonction de son chemin d'accès 
 for doc in documents:
     source = doc.metadata.get("source", "")
+    parts = source.split(os.sep)#split du chemin pour extraire le nom du projet 
 
-    if "spring-petclinic" in source:
-        doc.metadata["project"] = "spring"
-    elif "flasky" in source:
-        doc.metadata["project"] = "flask"
+    if "knowledge_base" in parts:
+        index = parts.index("knowledge_base")
+        project_name = parts[index + 1]#le nom du projet est le dossier juste après "knowledge_base"
     else:
-        doc.metadata["project"] = "unknown"
+        project_name = "unknown"
 
-#chunking des documents pour les rendre plus gérables et adaptés à l'indexation dans une base de données vectorielle
+    #  ajout metadata
+    doc.metadata["project"] = project_name
+    doc.metadata["description"] = project_descriptions.get(
+        project_name,
+        "Projet avec documentation technique"# si pas de description spécifique, on met une description générique
+    )
+
+#découpage des documents en chunks pour faciliter la recherche et l'indexation 
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
-# Création du splitter
 text_splitter = RecursiveCharacterTextSplitter(
-    chunk_size=500,      # taille du chunk
-    chunk_overlap=50     # chevauchement entre les chunks pour éviter de perdre du contexte(répète une partie du texte entre chunks)
+    chunk_size=500,#taille maximale de chaque chunk
+    chunk_overlap=50#chevauchement entre les chunks pour conserver le contexte 
+    #consiste à répéter une partie du chunk précédent dans le suivant pour éviter de perdre le sens lors du découpage
 )
 
-# Appliquer le chunking
 chunks = text_splitter.split_documents(documents)
 
 print("Nombre de chunks :", len(chunks))
 
-# Création des embeddings à partir des chunks de texte
+#Création des Embeddings 
+#Transformer les textes en vecteurs mathématiques que l’IA peut comparer
+#Cela permet de chercher par sens et non par mot exact. 
 from langchain_huggingface import HuggingFaceEmbeddings
-
+#model d'embeddings pré-entraîné de Hugging Face
 embeddings = HuggingFaceEmbeddings(
     model_name="sentence-transformers/all-MiniLM-L6-v2"
 )
 
-# Stockage des embeddings dans une base de données vectorielle (Chroma)
+#Création de la base de données vectorielle avec Chroma
 from langchain_community.vectorstores import Chroma
 
+#stockage des chunks et de leurs embeddings
 db = Chroma.from_documents(
     chunks,
     embeddings,
-    persist_directory="../db"# Le répertoire où les données vectorielles seront stockées pour une utilisation ultérieure.
+    persist_directory="../db"
 )
 
-# Exemple de requête pour tester la base de données vectorielle(recherche sémantiques)
-""" results = db.similarity_search("authentication", k=3)
-
-for r in results:
-    print("SOURCE:", r.metadata["source"])
-    print("PROJECT:", r.metadata["project"])  # 🔥 ajouté
-    print(r.page_content)
-    print("-----") """
-
-#vérification du contenu de la base de données vectorielle en récupérant les documents stockés
+#test de récupération des métadonnées 
 docs = db.get()
 
-print("Nombre de chunks :", len(docs["documents"]))
-
 for i in range(3):
-    print("TEXT:", docs["documents"][i])
-    print("SOURCE:", docs["metadatas"][i]["source"])
-    print("PROJECT:", docs["metadatas"][i]["project"])  # 🔥 ajouté
+    print("PROJECT:", docs["metadatas"][i]["project"])
+    print("DESCRIPTION:", docs["metadatas"][i]["description"])  
     print("--------")

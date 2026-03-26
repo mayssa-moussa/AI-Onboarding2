@@ -78,6 +78,7 @@ def ask_question(query, lang, project):
 
     # 🔥 formater sources avec projet
     formatted_sources = []
+    
     for doc in sources:
         source = doc.metadata.get("source", "Unknown")
         proj = doc.metadata.get("project", "Unknown")
