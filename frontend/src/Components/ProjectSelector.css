@@ -56,7 +56,7 @@
   backdrop-filter: blur(10px);
 }
 
-/* 🔥 Neon effects */
+/* =% Neon effects */
 .card.blue {
   box-shadow: 0 0 6px rgba(59, 130, 246, 0.4);
   border: 1px solid rgba(59, 130, 246, 0.4);
@@ -108,13 +108,79 @@
   width: 250px;
   padding: 10px;
   border-radius: 12px;
-  background: linear-gradient(145deg, #0f172a, #020617);
-  border: 1px solid #334155;
+
+  background: transparent;
+  border: 1px solid rgba(255,255,255,0.6);
   color: white;
+
   cursor: pointer;
-  transition: 0.2s;
+  transition: all 0.3s ease;
+
+  margin-right: 10px; /*  espace entre les boutons */
 }
 
-.chat-btn:hover {
-  background: #1e293b;
+.learn-btn {
+  width: 250px;
+  padding: 10px;
+  border-radius: 12px;
+
+  background: transparent;
+  border: 1px solid rgba(255,255,255,0.6);
+  color: white;
+
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.chat-btn:hover,
+.learn-btn:hover {
+  background: rgba(255,255,255,0.1);
+  border-color: white;
+  transform: translateY(-2px);
+}
+
+.logout-btn {
+  margin-top: 20px;
+  padding: 10px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(6px);
+  color: white;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+.logout-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+.modal-backdrop {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+
+  background: rgba(2, 6, 23, 0.35); /* 🔥 moins sombre */
+  backdrop-filter: blur(6px);       /* 🔥 blur léger */
+
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  z-index: 1000;
+}
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(10px);
+
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  z-index: 999;
 }

@@ -1,105 +1,62 @@
+def ingest_single_project(project_name, description, technologies):
+    from langchain_community.document_loaders import TextLoader
+    from langchain_text_splitters import RecursiveCharacterTextSplitter
+    from langchain_huggingface import HuggingFaceEmbeddings
+    from langchain_community.vectorstores import Chroma
+    import os
 
-#ingestion et préparation des données pour la base de connaissances
-from langchain_community.document_loaders import DirectoryLoader, TextLoader
-import os #manipulation des chemins de fichiers
+    base_path = "../knowledge_base"
+    project_path = os.path.join(base_path, project_name)
+    
 
-base_path = "../knowledge_base"
+    documents = []
+    extensions = (".py", ".java", ".js", ".md", ".txt")
 
-#descriptions des projets pour enrichir les métadonnées
-project_descriptions = {
-    "spring-petclinic": "Application Spring Boot pour gérer une clinique vétérinaire.",
-    "flasky": "Application web Flask avec authentification et API REST."
-}
+    for root, dirs, files in os.walk(project_path):
+        dirs[:] = [d for d in dirs if d not in ["node_modules", ".git", "_pycache_"]]
 
-#dIRECTORY LOADERS pour charger les fichiers Java, Python et Markdown des projets
-loader_petclinic_java = DirectoryLoader(
-    f"{base_path}/spring-petclinic",
-    glob="**/*.java",#GLOB pour spécifier les types de fichiers à charger
-    loader_cls=TextLoader#TextLoader pour charger les fichiers en tant que texte
-)
+        for file in files:
+            if not file.endswith(extensions):
+                continue
 
-loader_petclinic_md = DirectoryLoader(
-    f"{base_path}/spring-petclinic",
-    glob="**/*.md",
-    loader_cls=TextLoader
-)
+            file_path = os.path.join(root, file)
 
-loader_flasky_py = DirectoryLoader(
-    f"{base_path}/flasky",
-    glob="**/*.py",
-    loader_cls=TextLoader
-)
+            try:
+                loader = TextLoader(file_path, encoding="utf-8")
+                docs = loader.load()
 
-loader_flasky_md = DirectoryLoader(
-    f"{base_path}/flasky",
-    glob="**/*.md",
-    loader_cls=TextLoader
-)
+                for doc in docs:
+                    doc.metadata["project"] = project_name
+                    doc.metadata["description"] = description
+                    doc.metadata["technologies"] = technologies
+                    doc.metadata["source"] = file_path
 
-#chargement des documents en combinant les résultats des différents loaders
-documents = (
-    loader_petclinic_java.load() +
-    loader_petclinic_md.load() +
-    loader_flasky_py.load() +
-    loader_flasky_md.load()
-)
+                documents.extend(docs)
 
-print("Nombre total de fichiers :", len(documents))
+            except Exception as e:
+                print("Erreur:", e)
 
-#ajout de métadonnées pour chaque document en fonction de son chemin d'accès 
-for doc in documents:
-    source = doc.metadata.get("source", "")
-    parts = source.split(os.sep)#split du chemin pour extraire le nom du projet 
+    splitter = RecursiveCharacterTextSplitter(chunk_size=500, chunk_overlap=50)
+    chunks = splitter.split_documents(documents)
 
-    if "knowledge_base" in parts:
-        index = parts.index("knowledge_base")
-        project_name = parts[index + 1]#le nom du projet est le dossier juste après "knowledge_base"
-    else:
-        project_name = "unknown"
-
-    #  ajout metadata
-    doc.metadata["project"] = project_name
-    doc.metadata["description"] = project_descriptions.get(
-        project_name,
-        "Projet avec documentation technique"# si pas de description spécifique, on met une description générique
+    embeddings = HuggingFaceEmbeddings(
+        model_name="sentence-transformers/all-MiniLM-L6-v2"
     )
 
-#découpage des documents en chunks pour faciliter la recherche et l'indexation 
-from langchain_text_splitters import RecursiveCharacterTextSplitter
+    db = Chroma(
+        persist_directory="../db",
+        embedding_function=embeddings,
+        collection_name="projects_kb"
+    )
 
-text_splitter = RecursiveCharacterTextSplitter(
-    chunk_size=500,#taille maximale de chaque chunk
-    chunk_overlap=50#chevauchement entre les chunks pour conserver le contexte 
-    #consiste à répéter une partie du chunk précédent dans le suivant pour éviter de perdre le sens lors du découpage
-)
+    for i, doc in enumerate(chunks):
+        doc.metadata["project"] = project_name
+        doc.metadata["description"] = description
+        doc.metadata["technologies"] = technologies
+        doc.metadata["source"] = file_path
+        doc.metadata["id"] = f"{project_name}_{i}"
 
-chunks = text_splitter.split_documents(documents)
+    db.add_documents(chunks)
+    db.persist()
 
-print("Nombre de chunks :", len(chunks))
-
-#Création des Embeddings 
-#Transformer les textes en vecteurs mathématiques que l’IA peut comparer
-#Cela permet de chercher par sens et non par mot exact. 
-from langchain_huggingface import HuggingFaceEmbeddings
-#model d'embeddings pré-entraîné de Hugging Face
-embeddings = HuggingFaceEmbeddings(
-    model_name="sentence-transformers/all-MiniLM-L6-v2"
-)
-
-#Création de la base de données vectorielle avec Chroma
-from langchain_community.vectorstores import Chroma
-
-#stockage des chunks et de leurs embeddings
-db = Chroma.from_documents(
-    chunks,
-    embeddings,
-    persist_directory="../db"
-)
-
-#test de récupération des métadonnées 
-docs = db.get()
-
-for i in range(3):
-    print("PROJECT:", docs["metadatas"][i]["project"])
-    print("DESCRIPTION:", docs["metadatas"][i]["description"])  
-    print("--------")
+    print("✅ Projet ajouté dynamiquement :", project_name)
